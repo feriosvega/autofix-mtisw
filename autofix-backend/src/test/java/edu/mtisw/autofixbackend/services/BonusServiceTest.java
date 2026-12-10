@@ -109,6 +109,24 @@ class BonusServiceTest {
     }
 
     @Test
+    void whenParseEmailLine_thenAcceptsValidLinesOnly() {
+        BonusEntity ok = bonusService.parseEmailLine("- Hyundai: 1 bono de $30.000 pesos");
+        assertThat(ok).isNotNull();
+        assertThat(ok.getBrand()).isEqualTo("Hyundai");
+        assertThat(ok.getQuantity()).isEqualTo(1);
+        assertThat(ok.getAmount()).isEqualTo(30000);
+
+        assertThat(bonusService.parseEmailLine("Saludos cordiales")).isNull();          // sin ":"
+        assertThat(bonusService.parseEmailLine("- : 5 bonos de 70.000")).isNull();     // sin marca
+        assertThat(bonusService.parseEmailLine("- Toyota 2: 5 bonos de 70.000")).isNull(); // marca inválida
+        assertThat(bonusService.parseEmailLine("- Toyota: cinco bonos de 70.000")).isNull(); // cantidad no numérica
+        assertThat(bonusService.parseEmailLine("- Toyota: 5 cupones de 70.000")).isNull();   // no dice "bonos"
+        assertThat(bonusService.parseEmailLine("- Toyota: 5 bonos por 70.000")).isNull();    // no dice "de"
+        assertThat(bonusService.parseEmailLine("- Toyota: 5 bonos de setenta")).isNull();    // monto no numérico
+        assertThat(bonusService.parseEmailLine("- Toyota: 5 bonos")).isNull();               // incompleta
+    }
+
+    @Test
     void whenDeleteExistingBonus_thenDeletes() {
         when(bonusRepository.existsById(1L)).thenReturn(true);
         assertThat(bonusService.deleteBonus(1L)).isTrue();

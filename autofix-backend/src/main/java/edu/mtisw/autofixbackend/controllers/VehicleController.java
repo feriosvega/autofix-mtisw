@@ -1,8 +1,8 @@
 package edu.mtisw.autofixbackend.controllers;
 
+import edu.mtisw.autofixbackend.dtos.VehicleRequest;
 import edu.mtisw.autofixbackend.entities.VehicleEntity;
 import edu.mtisw.autofixbackend.services.VehicleService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -13,8 +13,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/vehicles")
 public class VehicleController {
-    @Autowired
-    VehicleService vehicleService;
+    private final VehicleService vehicleService;
+
+    public VehicleController(VehicleService vehicleService) {
+        this.vehicleService = vehicleService;
+    }
 
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @GetMapping("/")
@@ -36,14 +39,14 @@ public class VehicleController {
 
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @PostMapping("/")
-    public ResponseEntity<VehicleEntity> saveVehicle(@RequestBody VehicleEntity vehicle) {
-        return ResponseEntity.ok(vehicleService.saveVehicle(vehicle));
+    public ResponseEntity<VehicleEntity> saveVehicle(@RequestBody VehicleRequest vehicle) {
+        return ResponseEntity.ok(vehicleService.saveVehicle(vehicle.toEntity()));
     }
 
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @PutMapping("/")
-    public ResponseEntity<VehicleEntity> updateVehicle(@RequestBody VehicleEntity vehicle) {
-        return ResponseEntity.ok(vehicleService.updateVehicle(vehicle));
+    public ResponseEntity<VehicleEntity> updateVehicle(@RequestBody VehicleRequest vehicle) {
+        return ResponseEntity.ok(vehicleService.updateVehicle(vehicle.toEntity()));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

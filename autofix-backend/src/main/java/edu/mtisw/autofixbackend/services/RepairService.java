@@ -5,7 +5,6 @@ import edu.mtisw.autofixbackend.entities.RepairEntity;
 import edu.mtisw.autofixbackend.entities.VehicleEntity;
 import edu.mtisw.autofixbackend.repositories.RepairRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,17 +20,20 @@ import java.util.Set;
 @Service
 public class RepairService {
 
-    @Autowired
-    RepairRepository repairRepository;
+    private final RepairRepository repairRepository;
 
-    @Autowired
-    VehicleService vehicleService;
+    private final VehicleService vehicleService;
 
-    @Autowired
-    BonusService bonusService;
+    private final BonusService bonusService;
 
-    @Autowired
-    RepairCostService repairCostService;
+    private final RepairCostService repairCostService;
+
+    public RepairService(RepairRepository repairRepository, VehicleService vehicleService, BonusService bonusService, RepairCostService repairCostService) {
+        this.repairRepository = repairRepository;
+        this.vehicleService = vehicleService;
+        this.bonusService = bonusService;
+        this.repairCostService = repairCostService;
+    }
 
     public List<RepairEntity> getRepairs() {
         return repairRepository.findAll();

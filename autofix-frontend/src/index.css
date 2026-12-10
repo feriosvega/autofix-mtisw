@@ -1,12 +1,15 @@
-body {
+html,
+body,
+#root {
   margin: 0;
-  font-family: "Roboto", "Helvetica", "Arial", sans-serif;
-  background: #f5f7fa;
+  min-height: 100%;
 }
-.container {
-  max-width: 1400px;
-  margin: 0 auto;
-}
-.page {
-  padding: 24px;
+
+@media print {
+  nav,
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
 }

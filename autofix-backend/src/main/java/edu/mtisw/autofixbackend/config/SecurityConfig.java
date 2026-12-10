@@ -1,5 +1,6 @@
 package edu.mtisw.autofixbackend.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -59,11 +60,13 @@ public class SecurityConfig {
         return converter;
     }
 
-    // CORS abierto: necesario solo en desarrollo; en producción el frontend y la API comparten origen (Nginx)
+    // CORS solo para los orígenes de desarrollo configurados (en producción el frontend y la API comparten
+    // origen detrás de Nginx). Se define con la variable CORS_ALLOWED_ORIGINS (lista separada por comas).
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of("*"));
+        config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

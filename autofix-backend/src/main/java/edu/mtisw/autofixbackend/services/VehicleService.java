@@ -4,7 +4,6 @@ import edu.mtisw.autofixbackend.entities.VehicleEntity;
 import edu.mtisw.autofixbackend.repositories.RepairRepository;
 import edu.mtisw.autofixbackend.repositories.VehicleRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Year;
@@ -17,11 +16,14 @@ public class VehicleService {
 
     private static final Pattern PLATE_PATTERN = Pattern.compile("^[A-Z]{4}[0-9]{2}$");
 
-    @Autowired
-    VehicleRepository vehicleRepository;
+    private final VehicleRepository vehicleRepository;
 
-    @Autowired
-    RepairRepository repairRepository;
+    private final RepairRepository repairRepository;
+
+    public VehicleService(VehicleRepository vehicleRepository, RepairRepository repairRepository) {
+        this.vehicleRepository = vehicleRepository;
+        this.repairRepository = repairRepository;
+    }
 
     public List<VehicleEntity> getVehicles() {
         return vehicleRepository.findAll();

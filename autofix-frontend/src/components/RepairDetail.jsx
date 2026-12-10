@@ -1,17 +1,55 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link as RouterLink, useParams } from "react-router-dom";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import CardHeader from "@mui/material/CardHeader";
+import Divider from "@mui/material/Divider";
+import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
+import EditRoundedIcon from "@mui/icons-material/EditRounded";
+import CalculateRoundedIcon from "@mui/icons-material/CalculateRounded";
+import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
+import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
+import KeyRoundedIcon from "@mui/icons-material/KeyRounded";
 import repairService from "../services/repair.service";
 import vehicleService from "../services/vehicle.service";
-import Paper from "@mui/material/Paper";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
-import Alert from "@mui/material/Alert";
-import Grid from "@mui/material/Grid";
+import PageHeader from "./common/PageHeader";
+import LoadingRows from "./common/LoadingRows";
+import RepairStatusChip from "./common/RepairStatusChip";
+import { useNotify } from "./common/NotificationProvider";
 import { LABELS, REPAIR_NAMES } from "../utils/constants";
-import { errorMessage, money, time } from "../utils/format";
+import { dateTime, errorMessage, money } from "../utils/format";
+
+const Line = ({ label, value, sign, strong }) => {
+  let color = "text.primary";
+  if (sign === "+") color = "error.main";
+  if (sign === "-") color = "success.main";
+  return (
+    <Stack direction="row" justifyContent="space-between" sx={{ py: 0.9 }}>
+      <Typography fontWeight={strong ? 700 : 400} color={strong ? "text.primary" : "text.secondary"}>{label}</Typography>
+      <Typography fontWeight={strong ? 700 : 600} color={color}>{sign && value > 0 ? `${sign} ` : ""}{money(value)}</Typography>
+    </Stack>
+  );
+};
+
+const Milestone = ({ icon, label, value }) => (
+  <Stack direction="row" spacing={1.5} alignItems="center" sx={{ py: 1 }}>
+    <Box sx={(t) => ({ width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center",
+                       color: value ? "primary.main" : "text.disabled",
+                       backgroundColor: value ? alpha(t.palette.primary.main, 0.1) : t.palette.action.hover })}>
+      {icon}
+    </Box>
+    <Box>
+      <Typography variant="body2" color="text.secondary">{label}</Typography>
+      <Typography fontWeight={600}>{value || "Pendiente"}</Typography>
+    </Box>
+  </Stack>
+);
 
 // HU3: desglose del costo total = [Suma(Reparaciones) + Recargos - Descuentos] + IVA
 const RepairDetail = () => {
@@ -19,6 +57,7 @@ const RepairDetail = () => {
   const [repair, setRepair] = useState(null);
   const [vehicle, setVehicle] = useState(null);
   const [error, setError] = useState("");
+  const notify = useNotify();
 
   useEffect(() => {
     repairService
@@ -31,61 +70,78 @@ const RepairDetail = () => {
       .catch((e) => setError(errorMessage(e)));
   }, [id]);
 
-  if (error) return <Alert severity="error">{error}</Alert>;
-  if (!repair || !vehicle) return <div>Cargando...</div>;
+  const recalculate = () => {
+    repairService
+      .calculate(id)
+      .then((r) => {
+        setRepair(r.data);
+        notify(`Costo recalculado: ${money(r.data.totalAmount)}`);
+      })
+      .catch((e) => setError(errorMessage(e)));
+  };
 
-  const row = (label, value, bold, color) => (
-    <TableRow>
-      <TableCell sx={{ fontWeight: bold ? "bold" : "normal" }}>{label}</TableCell>
-      <TableCell align="right" sx={{ fontWeight: bold ? "bold" : "normal", color }}>{value}</TableCell>
-    </TableRow>
-  );
+  const crumbs = [{ label: "Reparaciones", to: "/repairs" }, { label: "Detalle" }];
+  if (error) return (<><PageHeader title="Detalle de reparación" crumbs={crumbs} /><Alert severity="error">{error}</Alert></>);
+  if (!repair || !vehicle) return (<><PageHeader title="Detalle de reparación" crumbs={crumbs} /><Card><LoadingRows /></Card></>);
 
   return (
-    <Grid container spacing={2}>
-      <Grid item xs={12} md={5}>
-        <Paper sx={{ p: 2 }}>
-          <Typography variant="h6">Vehículo {vehicle.plate}</Typography>
-          <Typography>{vehicle.brand} {vehicle.model} · {LABELS[vehicle.vehicleType]} · {LABELS[vehicle.engineType]}</Typography>
-          <Typography>Año {vehicle.manufactureYear} · {vehicle.seats} asientos · {repair.mileage.toLocaleString("es-CL")} km</Typography>
-          <Typography sx={{ mt: 2 }} variant="subtitle2">Historial</Typography>
-          <Typography>Ingreso: {repair.entryDate} {time(repair.entryTime)}</Typography>
-          <Typography>Salida reparación: {repair.exitDate ? `${repair.exitDate} ${time(repair.exitTime)}` : "en taller"}</Typography>
-          <Typography>Retiro cliente: {repair.pickupDate ? `${repair.pickupDate} ${time(repair.pickupTime)}` : "-"}</Typography>
-          <Typography sx={{ mt: 2 }} variant="subtitle2">Reparaciones</Typography>
-          <Table size="small">
-            <TableBody>
+    <>
+      <PageHeader title={`Reparación ${vehicle.plate}`} crumbs={crumbs}
+                  subtitle={`${vehicle.brand} ${vehicle.model} · ${LABELS[vehicle.vehicleType]} · motor ${LABELS[vehicle.engineType]} · ${vehicle.manufactureYear}`}
+                  actions={<>
+                    <Button variant="outlined" startIcon={<CalculateRoundedIcon />} onClick={recalculate}>Recalcular</Button>
+                    <Button variant="contained" startIcon={<EditRoundedIcon />} component={RouterLink} to={`/repairs/${repair.id}/edit`}>Editar</Button>
+                  </>} />
+      <Grid container spacing={2.5}>
+        <Grid item xs={12} md={5}>
+          <Card sx={{ mb: 2.5 }}>
+            <CardHeader title="Historial" action={<RepairStatusChip repair={repair} />} />
+            <CardContent>
+              <Milestone icon={<LoginRoundedIcon fontSize="small" />} label="Ingreso al taller" value={dateTime(repair.entryDate, repair.entryTime)} />
+              <Milestone icon={<TaskAltRoundedIcon fontSize="small" />} label="Salida del taller" value={dateTime(repair.exitDate, repair.exitTime)} />
+              <Milestone icon={<KeyRoundedIcon fontSize="small" />} label="Retiro del cliente" value={dateTime(repair.pickupDate, repair.pickupTime)} />
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                Kilometraje al ingreso: <b>{repair.mileage.toLocaleString("es-CL")} km</b>
+              </Typography>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader title="Reparaciones realizadas" subheader={`${repair.details.length} reparación(es)`} />
+            <CardContent>
               {repair.details.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell>{d.repairType}. {REPAIR_NAMES[d.repairType]}</TableCell>
-                  <TableCell align="right">{money(d.price)}</TableCell>
-                </TableRow>
+                <Stack key={d.id} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75 }}>
+                  <Typography variant="body2">{d.repairType}. {REPAIR_NAMES[d.repairType]}</Typography>
+                  <Typography variant="body2" fontWeight={600}>{money(d.price)}</Typography>
+                </Stack>
               ))}
-            </TableBody>
-          </Table>
-        </Paper>
+            </CardContent>
+          </Card>
+        </Grid>
+        <Grid item xs={12} md={7}>
+          <Card>
+            <CardHeader title="Cálculo del costo total" subheader="[Suma de reparaciones + Recargos − Descuentos] + IVA" />
+            <CardContent>
+              <Line label="Suma de reparaciones" value={repair.repairsAmount} strong />
+              <Divider sx={{ my: 1 }} />
+              <Line label="Recargo por kilometraje" value={repair.mileageSurcharge} sign="+" />
+              <Line label="Recargo por antigüedad" value={repair.ageSurcharge} sign="+" />
+              <Line label="Recargo por retraso en la recogida" value={repair.lateSurcharge} sign="+" />
+              <Line label="Descuento por N° de reparaciones (12 meses)" value={repair.repairsCountDiscount} sign="-" />
+              <Line label="Descuento por día de atención" value={repair.dayDiscount} sign="-" />
+              <Line label="Descuento por bono TopCar" value={repair.bonusDiscount} sign="-" />
+              <Divider sx={{ my: 1 }} />
+              <Line label="Subtotal" value={repair.subtotal} strong />
+              <Line label="IVA (19%)" value={repair.iva} />
+              <Box sx={(t) => ({ mt: 2, p: 2.5, borderRadius: 3, backgroundColor: alpha(t.palette.primary.main, 0.07),
+                                  display: "flex", justifyContent: "space-between", alignItems: "center" })}>
+                <Typography variant="h6">Costo total</Typography>
+                <Typography variant="h4" component="p" color="primary" aria-label="Costo total">{money(repair.totalAmount)}</Typography>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
       </Grid>
-      <Grid item xs={12} md={7}>
-        <Paper sx={{ p: 2 }}>
-          <Typography variant="h6">Cálculo del costo total (HU3)</Typography>
-          <Table size="small">
-            <TableBody>
-              {row("Suma de reparaciones", money(repair.repairsAmount), true)}
-              {row("+ Recargo por kilometraje", money(repair.mileageSurcharge), false, "#c62828")}
-              {row("+ Recargo por antigüedad", money(repair.ageSurcharge), false, "#c62828")}
-              {row("+ Recargo por retraso en la recogida", money(repair.lateSurcharge), false, "#c62828")}
-              {row("- Descuento por N° de reparaciones (12 meses)", money(repair.repairsCountDiscount), false, "#2e7d32")}
-              {row("- Descuento por día de atención", money(repair.dayDiscount), false, "#2e7d32")}
-              {row("- Descuento por bono", money(repair.bonusDiscount), false, "#2e7d32")}
-              {row("Subtotal", money(repair.subtotal), true)}
-              {row("+ IVA (19%)", money(repair.iva))}
-              {row("COSTO TOTAL", money(repair.totalAmount), true)}
-            </TableBody>
-          </Table>
-        </Paper>
-        <div style={{ marginTop: 12 }}><Link to="/repairs/list">Volver al historial</Link></div>
-      </Grid>
-    </Grid>
+    </>
   );
 };
 

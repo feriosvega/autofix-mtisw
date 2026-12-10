@@ -4,3 +4,7 @@ material_curso/
 deployment/.env
 # Guía personal de presentación
 docs/
+
+# Análisis local de SonarQube
+.sonar/
+.scannerwork/

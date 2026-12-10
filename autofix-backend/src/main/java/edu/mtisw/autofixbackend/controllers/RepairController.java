@@ -1,8 +1,8 @@
 package edu.mtisw.autofixbackend.controllers;
 
+import edu.mtisw.autofixbackend.dtos.RepairRequest;
 import edu.mtisw.autofixbackend.entities.RepairEntity;
 import edu.mtisw.autofixbackend.services.RepairService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -13,8 +13,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/repairs")
 public class RepairController {
-    @Autowired
-    RepairService repairService;
+    private final RepairService repairService;
+
+    public RepairController(RepairService repairService) {
+        this.repairService = repairService;
+    }
 
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @GetMapping("/")
@@ -36,14 +39,14 @@ public class RepairController {
 
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @PostMapping("/")
-    public ResponseEntity<RepairEntity> saveRepair(@RequestBody RepairEntity repair) {
-        return ResponseEntity.ok(repairService.saveRepair(repair));
+    public ResponseEntity<RepairEntity> saveRepair(@RequestBody RepairRequest repair) {
+        return ResponseEntity.ok(repairService.saveRepair(repair.toEntity()));
     }
 
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @PutMapping("/")
-    public ResponseEntity<RepairEntity> updateRepair(@RequestBody RepairEntity repair) {
-        return ResponseEntity.ok(repairService.updateRepair(repair));
+    public ResponseEntity<RepairEntity> updateRepair(@RequestBody RepairRequest repair) {
+        return ResponseEntity.ok(repairService.updateRepair(repair.toEntity()));
     }
 
     // HU3: calcula (o recalcula) el costo total de la reparación

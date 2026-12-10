@@ -4,7 +4,6 @@ import edu.mtisw.autofixbackend.dtos.MatrixReport;
 import edu.mtisw.autofixbackend.dtos.ReportR1;
 import edu.mtisw.autofixbackend.dtos.ReportR3Row;
 import edu.mtisw.autofixbackend.services.ReportService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,8 +16,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/reports")
 public class ReportController {
-    @Autowired
-    ReportService reportService;
+    private final ReportService reportService;
+
+    public ReportController(ReportService reportService) {
+        this.reportService = reportService;
+    }
 
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @GetMapping("/r1")

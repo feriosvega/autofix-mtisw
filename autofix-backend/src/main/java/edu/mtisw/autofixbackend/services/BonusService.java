@@ -3,7 +3,6 @@ package edu.mtisw.autofixbackend.services;
 import edu.mtisw.autofixbackend.entities.BonusEntity;
 import edu.mtisw.autofixbackend.repositories.BonusRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,8 +10,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 // Bonos de descuento del convenio con la concesionaria TopCar
 @Service
@@ -20,12 +17,11 @@ public class BonusService {
 
     public static final List<String> BONUS_BRANDS = List.of("Toyota", "Ford", "Hyundai", "Honda");
 
-    // Línea típica del correo de TopCar: "- Toyota: 5 bonos de 70.000 pesos"
-    private static final Pattern EMAIL_LINE = Pattern.compile(
-            "([A-Za-zÁÉÍÓÚáéíóú]+)\\s*:\\s*(\\d+)\\s*bonos?\\s*de\\s*\\$?\\s*([\\d.]+)", Pattern.CASE_INSENSITIVE);
+    private final BonusRepository bonusRepository;
 
-    @Autowired
-    BonusRepository bonusRepository;
+    public BonusService(BonusRepository bonusRepository) {
+        this.bonusRepository = bonusRepository;
+    }
 
     public List<BonusEntity> getBonuses() {
         return bonusRepository.findAllByOrderByBonusYearDescBonusMonthDescBrandAsc();
@@ -54,20 +50,49 @@ public class BonusService {
     // Permite pegar el texto del correo de TopCar y registrar todos los bonos del mes de una vez
     public List<BonusEntity> registerFromEmail(String emailText, int year, int month) {
         List<BonusEntity> saved = new ArrayList<>();
-        Matcher matcher = EMAIL_LINE.matcher(emailText == null ? "" : emailText);
-        while (matcher.find()) {
-            BonusEntity bonus = new BonusEntity();
-            bonus.setBrand(matcher.group(1));
-            bonus.setQuantity(Integer.parseInt(matcher.group(2)));
-            bonus.setAmount(Long.parseLong(matcher.group(3).replace(".", "")));
-            bonus.setBonusYear(year);
-            bonus.setBonusMonth(month);
-            saved.add(saveBonus(bonus));
+        String text = emailText == null ? "" : emailText;
+        for (String line : text.split("\\R")) {
+            BonusEntity bonus = parseEmailLine(line);
+            if (bonus != null) {
+                bonus.setBonusYear(year);
+                bonus.setBonusMonth(month);
+                saved.add(saveBonus(bonus));
+            }
         }
         if (saved.isEmpty()) {
             throw new IllegalArgumentException("No se encontraron bonos en el texto del correo");
         }
         return saved;
+    }
+
+    // Línea típica del correo de TopCar: "- Toyota: 5 bonos de 70.000 pesos". Retorna null si no calza.
+    BonusEntity parseEmailLine(String line) {
+        int colon = line.indexOf(':');
+        if (colon < 0) {
+            return null;
+        }
+        String brand = line.substring(0, colon).replace("-", "").trim();
+        if (brand.isEmpty() || !brand.chars().allMatch(Character::isLetter)) {
+            return null;
+        }
+        String[] words = line.substring(colon + 1).trim().split("\\s+");
+        if (words.length < 4 || !isNumber(words[0]) || !words[1].toLowerCase(Locale.ROOT).startsWith("bono")
+                || !words[2].equalsIgnoreCase("de")) {
+            return null;
+        }
+        String amount = words[3].replace("$", "").replace(".", "");
+        if (!isNumber(amount)) {
+            return null;
+        }
+        BonusEntity bonus = new BonusEntity();
+        bonus.setBrand(brand);
+        bonus.setQuantity(Integer.parseInt(words[0]));
+        bonus.setAmount(Long.parseLong(amount));
+        return bonus;
+    }
+
+    private static boolean isNumber(String value) {
+        return !value.isEmpty() && value.chars().allMatch(Character::isDigit);
     }
 
     public boolean deleteBonus(Long id) {

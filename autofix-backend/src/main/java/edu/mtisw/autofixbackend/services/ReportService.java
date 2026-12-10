@@ -4,12 +4,12 @@ import edu.mtisw.autofixbackend.dtos.*;
 import edu.mtisw.autofixbackend.entities.*;
 import edu.mtisw.autofixbackend.repositories.RepairRepository;
 import edu.mtisw.autofixbackend.repositories.VehicleRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -18,14 +18,20 @@ import java.util.stream.Collectors;
 @Service
 public class ReportService {
 
-    @Autowired
-    RepairRepository repairRepository;
+    // Las horas de ingreso/salida se registran en hora de Chile (considera cambios de horario)
+    private static final ZoneId WORKSHOP_ZONE = ZoneId.of("America/Santiago");
 
-    @Autowired
-    VehicleRepository vehicleRepository;
+    private final RepairRepository repairRepository;
 
-    @Autowired
-    RepairCostService repairCostService;
+    private final VehicleRepository vehicleRepository;
+
+    private final RepairCostService repairCostService;
+
+    public ReportService(RepairRepository repairRepository, VehicleRepository vehicleRepository, RepairCostService repairCostService) {
+        this.repairRepository = repairRepository;
+        this.vehicleRepository = vehicleRepository;
+        this.repairCostService = repairCostService;
+    }
 
     // ------------------------------------------------------------------
     // R1: listado de vehículos con todos los valores de la fórmula + totales
@@ -141,7 +147,7 @@ public class ReportService {
             }
             LocalDateTime entry = LocalDateTime.of(r.getEntryDate(), r.getEntryTime());
             LocalDateTime exit = LocalDateTime.of(r.getExitDate(), r.getExitTime());
-            hoursByType.get(v.getVehicleType()).add(Duration.between(entry, exit).toMinutes() / 60.0);
+            hoursByType.get(v.getVehicleType()).add(Duration.between(entry.atZone(WORKSHOP_ZONE), exit.atZone(WORKSHOP_ZONE)).toMinutes() / 60.0);
         }
 
         List<ReportR3Row> rows = new ArrayList<>();
