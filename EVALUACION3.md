@@ -121,6 +121,14 @@ docker run --rm --network host -e SONAR_HOST_URL=http://localhost:9000 -e SONAR_
 | Backend (meta ≤ 1,0 %) | 0,0 % (antes 0,2 %) | A | 0 (antes 23) |
 | Frontend (meta ≤ 2,0 %) | 0,0 % | A | 0 (antes 4) |
 
+Cada proyecto usa un Quality Gate propio. En la clase 13 se explicó que cada equipo define el suyo. El de SonarQube por
+defecto exige 80 % de cobertura en el código nuevo, y el frontend se prueba con Playwright, cuya cobertura SonarQube no
+mide. Ambos gates quedan en *Passed*:
+
+- **AutoFix Backend (Evaluación 3):** deuda técnica ≤ 1 %, ratings de mantenibilidad, fiabilidad y seguridad A,
+  duplicación ≤ 3 %, sin issues nuevos y cobertura ≥ 80 % (actual: 89,8 %).
+- **AutoFix Frontend (Evaluación 3):** las mismas condiciones, con deuda técnica ≤ 2 % y sin condición de cobertura.
+
 Cambios en el backend para llegar a esos valores:
 - Inyección por constructor en lugar de `@Autowired` sobre los campos.
 - DTOs (`record`) en los `@RequestBody` en lugar de entidades JPA.
