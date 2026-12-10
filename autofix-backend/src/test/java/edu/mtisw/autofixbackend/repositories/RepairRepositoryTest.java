@@ -81,4 +81,25 @@ class RepairRepositoryTest {
         assertThat(found.get(0).getVehicle().getPlate()).isEqualTo("ABCD12");  // relación N:1 cargada
         assertThat(found.get(0).getDetails()).hasSize(1);
     }
+
+    @Test
+    void whenSumDetailsByVehicleType_thenGroupsInDatabase() {
+        persist(1L, LocalDate.of(2026, 10, 2), 0);   // 1 x rep.1 (120.000), sedán
+        persist(2L, LocalDate.of(2026, 10, 9), 0);   // 1 x rep.1 (120.000), sedán
+        persist(3L, LocalDate.of(2026, 11, 9), 0);   // fuera de rango
+        entityManager.clear();
+
+        List<edu.mtisw.autofixbackend.dtos.MatrixAggregate> rows = repairRepository.sumDetailsByVehicleType(
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
+
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).getRepairType()).isEqualTo(1);
+        assertThat(rows.get(0).getColumnKey().name()).isEqualTo("SEDAN");
+        assertThat(rows.get(0).getCount()).isEqualTo(2);
+        assertThat(rows.get(0).getAmount()).isEqualTo(240_000);
+
+        List<edu.mtisw.autofixbackend.dtos.MatrixAggregate> byEngine = repairRepository.sumDetailsByEngineType(
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
+        assertThat(byEngine).singleElement().satisfies(a -> assertThat(a.getColumnKey().name()).isEqualTo("GASOLINA"));
+    }
 }

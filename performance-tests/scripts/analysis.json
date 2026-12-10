@@ -1,0 +1,28 @@
+{
+ "resumen": [
+  "Las hojas Load, Stress y Volume muestran la versión original del reporte R2 (Evaluación 1). La hoja «Antes vs después» repite load y volume tras optimizar el reporte, para demostrar el efecto de la mejora.",
+  "Antes de la mejora: el R2 cumple los umbrales solo con 10 usuarios (1.000 reparaciones) y no supera ~15 reportes por segundo. El punto de quiebre está en 500 usuarios. Con 10.000 reparaciones casi todas las consultas exceden el minuto.",
+  "Después de la mejora: cumple p95 < 500 ms y error < 1 % hasta 500 usuarios (p95 ≈ 40 ms), y con 10.000 reparaciones responde en p95 ≈ 0,2 s con 100 usuarios. El nuevo límite (~1.000 usuarios) lo pone la configuración de Nginx (1.024 conexiones por proceso), no el backend."
+ ],
+ "load": [
+  "Con 10 usuarios el p95 es 708 ms: ya excede la meta de 500 ms. Desde 50 usuarios el throughput se estanca en ~15 peticiones/s: el sistema no atiende más rápido y las peticiones se encolan, por lo que el tiempo de respuesta crece casi linealmente con los usuarios (3,3 s con 50; 17,3 s con 200).",
+  "Con 500 usuarios aparecen errores (12,5 %) y con 1.000 el sistema colapsa (84,6 % de errores). El aumento aparente de peticiones/s con 1.000 usuarios corresponde a respuestas de error inmediatas, no a reportes atendidos.",
+  "Causa (revisión del código): por cada reporte el backend carga TODAS las reparaciones del período y TODOS los vehículos, y la relación EAGER con el detalle genera una consulta adicional por reparación (problema N+1): con 1.000 reparaciones son más de 1.000 consultas a la base de datos por cada reporte."
+ ],
+ "stress": [
+  "Escalones: con 250 usuarios no hay errores pero el p95 llega a 21 s; con 500 usuarios la tasa de error sube a 10,4 % (punto de quiebre); desde 1.000 usuarios fallan entre 85 % y 93 % de las peticiones (conexiones cerradas por Nginx y tiempos de espera de 30-60 s).",
+  "Rampa continua 0 → 4.000 usuarios: 96 % de las peticiones fallidas en total. El sistema no se recupera mientras la carga se mantiene alta, pero vuelve a responder normalmente al terminar la prueba (no hubo pérdida ni corrupción de datos: los conteos de la base se mantuvieron).",
+  "Conclusión: en este equipo local la capacidad del R2 original es de ~250 usuarios simultáneos sin errores, aunque con tiempos de respuesta inaceptables para un usuario (más de 20 s)."
+ ],
+ "volume": [
+  "El tiempo de respuesta crece con el volumen de datos: con 10 usuarios el p95 pasa de 58 ms (100 reparaciones) a 646 ms (1.000), 10,5 s (5.000) y 32,4 s (10.000). Crece de forma aproximadamente lineal con las reparaciones porque cada una implica una consulta adicional.",
+  "Con 5.000 reparaciones y 100 usuarios falla el 51,5 % de las peticiones; con 10.000 reparaciones y 50 o 100 usuarios fallan el 98-99 % (las peticiones se cortan a los 60 s).",
+  "Conclusión: el reporte original no escala con los datos; sería inaceptable en un taller con varios años de historial."
+ ],
+ "mejora": [
+  "Cambio realizado: el reporte R2 (y R4, que comparte la lógica) ya no carga cada reparación con su detalle y su vehículo. Una sola consulta JPQL agrupa por tipo de reparación y tipo de vehículo y entrega cantidad y monto (COUNT y SUM en la base de datos). Además se agregó un índice sobre repairs.entry_date. Los totales se verificaron contra la base de datos (20.000 reparaciones, $2.500.000.000) y las 119 pruebas del backend siguen pasando.",
+  "Load: el p95 baja entre 97 % y 99,9 % y el throughput sube de ~15 a ~475 peticiones/s con 500 usuarios, sin errores. El sistema ahora cumple los umbrales hasta 500 usuarios (antes solo 10).",
+  "Volume: con 10.000 reparaciones y 100 usuarios el p95 pasa de 60 s (99 % de errores) a 0,19 s (0 % de errores). El tiempo ahora casi no depende del volumen de datos.",
+  "Nuevo límite: con 1.000 usuarios hay 2,6 % de errores. Nginx registra «No file descriptors available»: el balanceador tiene worker_connections = 1024 y cada petición usa dos conexiones (cliente y réplica). Aumentar worker_connections y el límite de archivos abiertos sería el siguiente paso."
+ ]
+}

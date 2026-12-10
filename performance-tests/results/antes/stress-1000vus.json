@@ -1,0 +1,18 @@
+{
+  "test": "stress",
+  "vus": 1000,
+  "volume": 1000,
+  "requests": 4702,
+  "rps": 113.13,
+  "avg_ms": 5913.6,
+  "min_ms": 0,
+  "med_ms": 3258.7,
+  "p90_ms": 23028.2,
+  "p95_ms": 30439.9,
+  "p99_ms": 35708.7,
+  "max_ms": 40056.3,
+  "error_rate": 0.8643,
+  "checks_rate": 0.1355,
+  "vus_max": 1000,
+  "data_received_mb": 2.63
+}

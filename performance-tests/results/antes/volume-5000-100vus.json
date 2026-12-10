@@ -1,0 +1,18 @@
+{
+  "test": "volume",
+  "vus": 100,
+  "volume": 5000,
+  "requests": 101,
+  "rps": 2.14,
+  "avg_ms": 33044.2,
+  "min_ms": 48.9,
+  "med_ms": 30566.3,
+  "p90_ms": 44511.9,
+  "p95_ms": 45437.4,
+  "p99_ms": 46044.8,
+  "max_ms": 46047.8,
+  "error_rate": 0.5149,
+  "checks_rate": 0.48,
+  "vus_max": 100,
+  "data_received_mb": 0.23
+}

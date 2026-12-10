@@ -1,5 +1,6 @@
 package edu.mtisw.autofixbackend.repositories;
 
+import edu.mtisw.autofixbackend.dtos.MatrixAggregate;
 import edu.mtisw.autofixbackend.entities.RepairEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -35,4 +36,16 @@ public interface RepairRepository extends JpaRepository<RepairEntity, Long> {
                           @Param("excludeId") Long excludeId);
 
     boolean existsByVehicleId(Long vehicleId);
+
+    // R2 y R4: la base de datos agrupa y suma en una sola consulta (evita cargar cada reparación con su
+    // detalle y su vehículo, lo que generaba una consulta por reparación: problema N+1)
+    @Query("SELECT d.repairType AS repairType, v.vehicleType AS columnKey, COUNT(d) AS count, SUM(d.price) AS amount " +
+            "FROM RepairEntity r JOIN r.details d JOIN r.vehicle v " +
+            "WHERE r.entryDate BETWEEN :from AND :to GROUP BY d.repairType, v.vehicleType")
+    List<MatrixAggregate> sumDetailsByVehicleType(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @Query("SELECT d.repairType AS repairType, v.engineType AS columnKey, COUNT(d) AS count, SUM(d.price) AS amount " +
+            "FROM RepairEntity r JOIN r.details d JOIN r.vehicle v " +
+            "WHERE r.entryDate BETWEEN :from AND :to GROUP BY d.repairType, v.engineType")
+    List<MatrixAggregate> sumDetailsByEngineType(@Param("from") LocalDate from, @Param("to") LocalDate to);
 }

@@ -1,5 +1,6 @@
 package edu.mtisw.autofixbackend.services;
 
+import edu.mtisw.autofixbackend.dtos.MatrixAggregate;
 import edu.mtisw.autofixbackend.dtos.MatrixReport;
 import edu.mtisw.autofixbackend.dtos.MatrixRow;
 import edu.mtisw.autofixbackend.dtos.ReportR1;
@@ -76,6 +77,13 @@ class ReportServiceTest {
         return r;
     }
 
+    private record Agg(Integer repairType, Enum<?> columnKey, Long count, Long amount) implements MatrixAggregate {
+        public Integer getRepairType() { return repairType; }
+        public Enum<?> getColumnKey() { return columnKey; }
+        public Long getCount() { return count; }
+        public Long getAmount() { return amount; }
+    }
+
     @Test
     void whenReportR1_thenRowsAndTotals() {
         RepairEntity r1 = repair(1L, 1L, 5, 10, 120_000, 130_000);
@@ -104,11 +112,10 @@ class ReportServiceTest {
     @Test
     void whenReportR2_thenElevenRowsSortedByAmountWithTotals() {
         // sedán: rep.1 (120.000) + rep.2 (130.000);  SUV: rep.1 (120.000)
-        RepairEntity r1 = repair(1L, 1L, 5, 10, 120_000, 130_000);
-        RepairEntity r2 = repair(2L, 2L, 6, 4, 120_000);
-        RepairEntity orphan = repair(3L, 99L, 7, 4, 10);
-        when(repairRepository.findByEntryDateBetweenOrderByEntryDateAsc(from, to)).thenReturn(List.of(r1, r2, orphan));
-        when(vehicleRepository.findAll()).thenReturn(List.of(sedan, suv));
+        when(repairRepository.sumDetailsByVehicleType(from, to)).thenReturn(List.of(
+                new Agg(1, VehicleType.SEDAN, 1L, 120_000L),
+                new Agg(2, VehicleType.SEDAN, 1L, 130_000L),
+                new Agg(1, VehicleType.SUV, 1L, 120_000L)));
 
         MatrixReport report = reportService.getReportR2(from, to);
 
@@ -128,10 +135,9 @@ class ReportServiceTest {
 
     @Test
     void whenReportR4_thenColumnsAreEngineTypes() {
-        RepairEntity r1 = repair(1L, 1L, 5, 10, 120_000);
-        RepairEntity r2 = repair(2L, 2L, 6, 4, 120_000);
-        when(repairRepository.findByEntryDateBetweenOrderByEntryDateAsc(from, to)).thenReturn(List.of(r1, r2));
-        when(vehicleRepository.findAll()).thenReturn(List.of(sedan, suv));
+        when(repairRepository.sumDetailsByEngineType(from, to)).thenReturn(List.of(
+                new Agg(1, EngineType.GASOLINA, 1L, 120_000L),
+                new Agg(1, EngineType.DIESEL, 1L, 120_000L)));
 
         MatrixReport report = reportService.getReportR4(from, to);
 
@@ -139,6 +145,11 @@ class ReportServiceTest {
         assertThat(report.getRows().get(0).getCells().get("GASOLINA").getCount()).isEqualTo(1);
         assertThat(report.getRows().get(0).getCells().get("DIESEL").getCount()).isEqualTo(1);
         assertThat(report.getColumnTotals().get("HIBRIDO").getCount()).isZero();
+    }
+
+    @Test
+    void whenReportR4InvalidRange_thenThrows() {
+        assertThatThrownBy(() -> reportService.getReportR4(to, from)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

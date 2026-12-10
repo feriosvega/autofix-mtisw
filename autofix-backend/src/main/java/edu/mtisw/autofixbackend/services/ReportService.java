@@ -11,7 +11,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 // HU4..HU7: Reportes R1, R2, R3 y R4 (todos filtrados por rango de fecha de ingreso)
@@ -76,23 +75,21 @@ public class ReportService {
     // R2: 11 reparaciones x tipo de vehículo (cantidad de vehículos y monto)
     // ------------------------------------------------------------------
     public MatrixReport getReportR2(LocalDate from, LocalDate to) {
+        validateRange(from, to);
         List<String> columns = Arrays.stream(VehicleType.values()).map(Enum::name).toList();
-        return buildMatrix(from, to, columns, v -> v.getVehicleType().name());
+        return buildMatrix(columns, repairRepository.sumDetailsByVehicleType(from, to));
     }
 
     // ------------------------------------------------------------------
     // R4: 11 reparaciones x tipo de motor (cantidad de vehículos y monto)
     // ------------------------------------------------------------------
     public MatrixReport getReportR4(LocalDate from, LocalDate to) {
+        validateRange(from, to);
         List<String> columns = Arrays.stream(EngineType.values()).map(Enum::name).toList();
-        return buildMatrix(from, to, columns, v -> v.getEngineType().name());
+        return buildMatrix(columns, repairRepository.sumDetailsByEngineType(from, to));
     }
 
-    private MatrixReport buildMatrix(LocalDate from, LocalDate to, List<String> columns,
-                                     Function<VehicleEntity, String> columnOf) {
-        List<RepairEntity> repairs = getRepairsInRange(from, to);
-        Map<Long, VehicleEntity> vehicles = getVehiclesById();
-
+    private MatrixReport buildMatrix(List<String> columns, List<MatrixAggregate> aggregates) {
         // Se muestran SIEMPRE las 11 reparaciones, aunque tengan 0
         List<MatrixRow> rows = new ArrayList<>();
         for (int type = 1; type <= RepairCostService.REPAIR_TYPES; type++) {
@@ -101,17 +98,11 @@ public class ReportService {
             rows.add(new MatrixRow(type, repairCostService.getRepairName(type), cells, new MatrixCell()));
         }
 
-        for (RepairEntity r : repairs) {
-            VehicleEntity v = vehicles.get(r.getVehicleId());
-            if (v == null) {
-                continue;
-            }
-            String column = columnOf.apply(v);
-            for (RepairDetailEntity d : r.getDetails()) {
-                MatrixRow row = rows.get(d.getRepairType() - 1);
-                row.getCells().get(column).add(1, d.getPrice());
-                row.getTotal().add(1, d.getPrice());
-            }
+        // La base de datos ya entrega cantidad y monto por (reparación, columna)
+        for (MatrixAggregate a : aggregates) {
+            MatrixRow row = rows.get(a.getRepairType() - 1);
+            row.getCells().get(a.getColumnKey().name()).add(a.getCount(), a.getAmount());
+            row.getTotal().add(a.getCount(), a.getAmount());
         }
 
         // Totales por columna y total general
@@ -172,10 +163,14 @@ public class ReportService {
     }
 
     // ------------------------------------------------------------------
-    private List<RepairEntity> getRepairsInRange(LocalDate from, LocalDate to) {
+    private void validateRange(LocalDate from, LocalDate to) {
         if (from == null || to == null || to.isBefore(from)) {
             throw new IllegalArgumentException("Rango de fechas inválido");
         }
+    }
+
+    private List<RepairEntity> getRepairsInRange(LocalDate from, LocalDate to) {
+        validateRange(from, to);
         return repairRepository.findByEntryDateBetweenOrderByEntryDateAsc(from, to);
     }
 

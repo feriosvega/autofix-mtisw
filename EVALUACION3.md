@@ -8,7 +8,7 @@ Todo se puede ejecutar en local.
 | Pruebas funcionales HU2 y HU5 (20 %) | `entregables_eval3/Pruebas_Funcionales_HU2_HU5.docx` · `autofix-frontend/tests/` | 6/6 criterios automatizados con Playwright y aprobados |
 | Heurísticas de Nielsen (25 %) | `autofix-frontend/src/` (rediseño completo) · tabla más abajo | Las 10 heurísticas aplicadas en todas las vistas |
 | Cuestionario SUS (15 %) | `entregables_eval3/Cuestionario_SUS_HU2.docx` · `entregables_eval3/SUS_HU2_Resultados.xlsx` | Pendiente: aplicarlo a 5 personas reales |
-| Rendimiento K6, HU5 (25 %) | `performance-tests/` · `entregables_eval3/Rendimiento_HU5_K6.xlsx` | Load, stress y volume sobre `GET /api/v1/reports/r2` |
+| Rendimiento K6, HU5 (25 %) | `performance-tests/` · `entregables_eval3/Rendimiento_HU5_K6.xlsx` | Load, stress y volume sobre `GET /api/v1/reports/r2`, más el antes/después de optimizar el R2 |
 | Mantenibilidad SonarQube (15 %) | `autofix-frontend/sonar-project.properties` · sección más abajo | Backend y frontend: deuda 0,0 %, rating A, 0 code smells High/Medium |
 
 ## Levantar la aplicación en local
@@ -82,15 +82,36 @@ scripts/run-volume.sh    # volume: 100, 500, 1.000, 5.000 y 10.000 reparaciones 
 docker exec -i autofix-postgres psql -U postgres -d autofix < data/cleanup.sql   # borra los datos de prueba
 ```
 
-Cada ejecución deja un JSON en `performance-tests/results/`. El cuadro comparativo y el análisis están en
-`entregables_eval3/Rendimiento_HU5_K6.xlsx`.
+Cada ejecución deja un JSON en `performance-tests/results/`. `results/antes/` tiene la suite completa sobre el R2
+original y `results/` la repetición después de la mejora. El Excel se regenera así:
+`python3 scripts/build_excel.py results/antes ../entregables_eval3/Rendimiento_HU5_K6.xlsx results scripts/analysis.json`
+(requiere `openpyxl`).
+
+### Resultados y mejora del R2
+
+El 95 % de las respuestas (p95) tarda menos de lo indicado. La columna «Errores» corresponde a la versión original.
+
+| Escenario | Original | Mejorado | Errores (original → mejorado) |
+|---|---|---|---|
+| Load, 10 usuarios | 708 ms | 20 ms | 0 % → 0 % |
+| Load, 500 usuarios | 35,6 s | 43 ms | 12,5 % → 0 % |
+| Load, 1.000 usuarios | 30,3 s | 1,1 s | 84,6 % → 2,6 % |
+| Volume, 10.000 reparaciones, 100 usuarios | 60 s | 0,19 s | 99 % → 0 % |
+
+- **Antes:** cumplía los umbrales solo con 10 usuarios y no pasaba de unos 15 reportes por segundo. El punto de
+  quiebre estaba en 500 usuarios. Causa: por cada reporte cargaba todas las reparaciones y todos los vehículos, y
+  hacía una consulta extra por cada reparación (problema N+1).
+- **Cambio:** `RepairRepository.sumDetailsByVehicleType` y `sumDetailsByEngineType` agrupan y suman en la base de
+  datos con una sola consulta (también acelera el R4). Además se agregó el índice `idx_repairs_entry_date`.
+- **Ahora:** cumple hasta 500 usuarios. El nuevo límite, cerca de 1.000 usuarios, lo pone Nginx
+  (`worker_connections 1024`, «No file descriptors available»), no el backend.
 
 ## 5. Mantenibilidad (SonarQube)
 
 ```bash
 docker run -d --name sonarqube -p 9000:9000 sonarqube:community      # http://localhost:9000 (admin/admin)
 # Backend
-cd autofix-backend && ./mvnw clean verify sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token> -Dsonar.projectKey=autofix-backend
+cd autofix-backend && ./mvnw clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token> -Dsonar.projectKey=autofix-backend
 # Frontend (usa sonar-project.properties)
 docker run --rm --network host -e SONAR_HOST_URL=http://localhost:9000 -e SONAR_TOKEN=<token> -v "$PWD/autofix-frontend:/usr/src" sonarsource/sonar-scanner-cli
 ```

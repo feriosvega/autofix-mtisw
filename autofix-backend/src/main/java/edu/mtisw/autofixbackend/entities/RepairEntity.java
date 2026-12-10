@@ -12,7 +12,8 @@ import java.util.List;
 
 // HU2: Ingreso de un vehículo al taller (historial de reparaciones) + resultado del cálculo HU3
 @Entity
-@Table(name = "repairs")
+// Índice por fecha de ingreso: todos los reportes (R1..R4) filtran por rango de fechas
+@Table(name = "repairs", indexes = @Index(name = "idx_repairs_entry_date", columnList = "entry_date"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

@@ -1,0 +1,19 @@
+{
+  "test": "load",
+  "vus": 100,
+  "duration": "30s",
+  "volume": 1000,
+  "requests": 3001,
+  "rps": 97.99,
+  "avg_ms": 14,
+  "min_ms": 6.1,
+  "med_ms": 9.9,
+  "p90_ms": 14.6,
+  "p95_ms": 33.9,
+  "p99_ms": 129.3,
+  "max_ms": 151.9,
+  "error_rate": 0,
+  "checks_rate": 1,
+  "vus_max": 100,
+  "data_received_mb": 12.25
+}
