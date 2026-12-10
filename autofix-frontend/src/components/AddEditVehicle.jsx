@@ -15,6 +15,8 @@ import PageHeader from "./common/PageHeader";
 import { useNotify } from "./common/NotificationProvider";
 import { COMMON_BRANDS, ENGINE_TYPES, LABELS, PLATE_PATTERN, VEHICLE_TYPES } from "../utils/constants";
 import { errorMessage } from "../utils/format";
+import Typography from "@mui/material/Typography";
+import Kbd from "./common/Kbd";
 
 const EMPTY = { plate: "", brand: "", model: "", vehicleType: "SEDAN", manufactureYear: "", engineType: "GASOLINA", seats: 5 };
 const MAX_YEAR = new Date().getFullYear() + 1;
@@ -117,7 +119,10 @@ const AddEditVehicle = () => {
                          error={Boolean(errors.seats)} helperText={errors.seats} />
             </Grid>
           </Grid>
-          <Stack direction="row" spacing={1.5} justifyContent="flex-end" sx={{ mt: 4 }}>
+          <Stack direction="row" spacing={1.5} justifyContent="flex-end" alignItems="center" sx={{ mt: 4 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ mr: "auto", display: { xs: "none", sm: "block" } }}>
+              Atajo para guardar: <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd>
+            </Typography>
             <Button component={RouterLink} to="/vehicles" color="inherit">Cancelar</Button>
             <Button type="submit" variant="contained" startIcon={<SaveRoundedIcon />} disabled={saving}>
               {id ? "Guardar cambios" : "Registrar vehículo"}

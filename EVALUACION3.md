@@ -17,8 +17,8 @@ Todo se puede ejecutar en local.
 # Stack completo (PostgreSQL, Keycloak, 3 réplicas del backend y del frontend, Nginx). Ver CLAUDE.md
 cd deployment && docker-compose -p autofix up -d          # app: http://localhost:8088, API: http://localhost:8090
 
-# Frontend en modo desarrollo (lo usan las pruebas de Playwright)
-cd autofix-frontend && VITE_KEYCLOAK_URL=http://localhost:8088/auth npm run dev   # http://localhost:5173
+# Opcional: frontend en modo desarrollo (las pruebas lo usan con BASE_URL=http://localhost:5173)
+cd autofix-frontend && VITE_KEYCLOAK_URL=http://localhost:8088/auth npm run dev
 ```
 
 Usuarios del realm: `admin` / `admin123` (ADMIN) y `usuario` / `usuario123` (USER).
@@ -28,7 +28,7 @@ Usuarios del realm: `admin` / `admin123` (ADMIN) y `usuario` / `usuario123` (USE
 ```bash
 cd autofix-frontend
 npx playwright install chromium     # solo la primera vez
-npx playwright test                 # ejecuta los 6 criterios (requiere la app corriendo)
+npx playwright test                 # ejecuta los 6 criterios contra http://localhost:8088
 npx playwright show-report          # reporte HTML en http://localhost:9323
 npx playwright test --ui            # ejecución paso a paso
 ```
@@ -39,7 +39,8 @@ npx playwright test --ui            # ejecución paso a paso
 - Cada prueba marca las secciones `// Given`, `// When` y `// Then`. El *Then* contiene los `expect` que deciden si la
   prueba pasa. Los datos de la precondición (*Given*) se crean por la API con patentes y fechas únicas, así que las
   pruebas se pueden repetir.
-- `BASE_URL=http://localhost:8088 npx playwright test` las ejecuta contra el despliegue con Nginx.
+- Por defecto apuntan al despliegue con Nginx (`http://localhost:8088`); `BASE_URL=http://localhost:5173` las ejecuta
+  contra el servidor de desarrollo.
 
 ## 2. Usabilidad: heurísticas de Nielsen
 
@@ -55,7 +56,7 @@ de página.
 | 4 | Consistencia y estándares | `PageHeader`, tablas, botones y diálogos comunes. El naranja siempre marca la acción principal y el rojo, la eliminación |
 | 5 | Prevención de errores | Validación antes de enviar (patente, año, kilometraje, orden de las fechas, rango del reporte), reparaciones que no aplican a eléctricos deshabilitadas, bono solo para marcas con convenio, confirmación al eliminar |
 | 6 | Reconocer antes que recordar | Buscador de vehículo por patente, precio de cada reparación a la vista, resumen lateral con el monto referencial, menú siempre visible |
-| 7 | Flexibilidad y eficiencia | Atajos de rango (Este mes, Últimos 3 meses…), hora de ingreso actual por defecto, «Ingresar al taller» desde el vehículo, filtros por estado, paginación, exportar a CSV e imprimir |
+| 7 | Flexibilidad y eficiencia | Atajos de teclado (`I`, `V`, `R`, `N` para navegar, `/` para buscar, `Ctrl+Enter` para guardar, `?` para la ayuda), atajos de rango (Este mes, Últimos 3 meses…), hora de ingreso actual por defecto, «Ingresar al taller» desde el vehículo, filtros por estado, paginación, exportar a CSV e imprimir |
 | 8 | Diseño estético y minimalista | Una acción principal por vista, información agrupada en tarjetas, mapa de calor en R2/R4 |
 | 9 | Ayudar a reconocer y corregir errores | Mensajes junto al campo con el formato esperado y mensajes del servidor en lenguaje simple (sesión expirada, sin permiso, sin conexión) |
 | 10 | Ayuda y documentación | Botón «?» con ayuda contextual de cada pantalla y textos de ayuda en los campos |

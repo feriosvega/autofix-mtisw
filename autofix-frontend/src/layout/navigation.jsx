@@ -11,13 +11,13 @@ import EvStationRoundedIcon from "@mui/icons-material/EvStationRounded";
 export const NAV_SECTIONS = [
   {
     title: "General",
-    items: [{ label: "Panel de control", path: "/home", icon: <SpaceDashboardRoundedIcon /> }],
+    items: [{ label: "Panel de control", path: "/home", icon: <SpaceDashboardRoundedIcon />, shortcut: "I" }],
   },
   {
     title: "Taller",
     items: [
-      { label: "Vehículos", path: "/vehicles", icon: <DirectionsCarFilledRoundedIcon /> },
-      { label: "Reparaciones", path: "/repairs", icon: <BuildCircleRoundedIcon /> },
+      { label: "Vehículos", path: "/vehicles", icon: <DirectionsCarFilledRoundedIcon />, shortcut: "V" },
+      { label: "Reparaciones", path: "/repairs", icon: <BuildCircleRoundedIcon />, shortcut: "R" },
       { label: "Bonos TopCar", path: "/bonuses", icon: <CardGiftcardRoundedIcon />, admin: true },
     ],
   },

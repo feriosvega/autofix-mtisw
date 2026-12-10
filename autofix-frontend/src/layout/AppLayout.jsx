@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
 import AppBar from "@mui/material/AppBar";
@@ -13,6 +13,7 @@ import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import Sidebar from "./Sidebar";
 import UserMenu from "./UserMenu";
 import HelpPanel from "./HelpPanel";
+import useKeyboardShortcuts from "./useKeyboardShortcuts";
 import Footer from "../components/Footer";
 import { BRAND } from "../theme/theme";
 
@@ -24,6 +25,8 @@ export default function AppLayout({ roles, children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const isAdmin = roles.includes("ADMIN");
+  const openHelp = useCallback(() => setHelpOpen(true), []);
+  useKeyboardShortcuts({ onHelp: openHelp });
 
   return (
     <Box sx={{ display: "flex", minHeight: "100vh" }}>
@@ -49,7 +52,7 @@ export default function AppLayout({ roles, children }) {
             <Typography variant="subtitle1" color="text.secondary" sx={{ flexGrow: 1 }} noWrap>
               Sistema de Gestión de Reparaciones
             </Typography>
-            <Tooltip title="Ayuda de esta pantalla">
+            <Tooltip title="Ayuda y atajos de teclado (?)">
               <IconButton aria-label="Ayuda" onClick={() => setHelpOpen(true)}><HelpOutlineRoundedIcon /></IconButton>
             </Tooltip>
             <UserMenu roles={roles} />

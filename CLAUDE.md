@@ -24,7 +24,8 @@ el mapeo de cada HU al código están en `README.md`.
   `services` baja de 90 %.
 - Jar: `./mvnw clean package -DskipTests`
 - Frontend: `npm run dev` / `npm run build`
-- Pruebas funcionales: `cd autofix-frontend && npx playwright test` (con la app corriendo; ver `EVALUACION3.md`).
+- Pruebas funcionales: `cd autofix-frontend && npx playwright test`. Por defecto van contra el stack en
+  `http://localhost:8088`; `BASE_URL` cambia el destino. Ver `EVALUACION3.md`.
   La navegación de las pruebas se acota a `getByRole('navigation', { name: 'Menú principal' })`: no renombrar ese
   `aria-label` ni las etiquetas de los campos sin ajustar las pruebas.
 - Stack local: en este equipo solo existe `docker-compose` v1 (no `docker compose`) y el puerto 80 está ocupado.

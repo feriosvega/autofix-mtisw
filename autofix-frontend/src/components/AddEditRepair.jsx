@@ -24,6 +24,7 @@ import { useNotify } from "./common/NotificationProvider";
 import { validateRepair } from "./repairValidation";
 import { BONUS_BRANDS, LABELS, NOT_FOR_ELECTRIC, REPAIR_NAMES, REPAIR_PRICES } from "../utils/constants";
 import { currentTime, errorMessage, money, time, today } from "../utils/format";
+import Kbd from "./common/Kbd";
 
 const EMPTY = {
   vehicleId: "", entryDate: today(), entryTime: "", mileage: "",
@@ -237,6 +238,9 @@ const AddEditRepair = () => {
                   {id ? "Guardar cambios" : "Registrar reparación"}
                 </Button>
                 <Button component={RouterLink} to={id ? `/repairs/${id}` : "/repairs"} color="inherit">Cancelar</Button>
+                <Typography variant="caption" color="text.secondary" textAlign="center">
+                  Atajo para guardar: <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd>
+                </Typography>
               </Stack>
             </CardContent>
           </Card>

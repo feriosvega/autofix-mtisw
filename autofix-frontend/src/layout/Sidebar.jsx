@@ -9,6 +9,7 @@ import { alpha } from "@mui/material/styles";
 import { BRAND } from "../theme/theme";
 import { NAV_SECTIONS } from "./navigation";
 import BrandLogo from "./BrandLogo";
+import Kbd from "../components/common/Kbd";
 
 // Barra lateral oscura con la sección activa resaltada (heurística 1 y 6: el usuario siempre sabe dónde está)
 export default function Sidebar({ isAdmin, onNavigate }) {
@@ -45,6 +46,7 @@ export default function Sidebar({ isAdmin, onNavigate }) {
                         {item.icon}
                       </ListItemIcon>
                       <ListItemText primary={item.label} primaryTypographyProps={{ fontWeight: active ? 700 : 500, fontSize: "0.9rem" }} />
+                      {item.shortcut && <Kbd dark>{item.shortcut}</Kbd>}
                     </ListItemButton>
                   );
                 })}
